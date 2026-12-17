@@ -231,3 +231,33 @@ images/
   og-image.png
   favicon/
 ```
+
+---
+
+## Cache busting (important)
+
+Cloudflare sits in front of Netlify. A Netlify deploy purges Netlify's CDN but
+**not** Cloudflare's, and `netlify.toml` tells Cloudflare to hold `/assets/*`
+for 24 hours and `/images/*` for 30 days. The HTML is served `DYNAMIC` (always
+fresh), so a deploy that changes an asset produces **new HTML served against an
+old stylesheet or script** until the cache expires.
+
+This broke production once: the new page shipped against the previous site's
+`script.js`, so no dots were built at all.
+
+Every reference to a file under `/assets/` or `/images/` therefore carries a
+version query string:
+
+```html
+<link rel="stylesheet" href="/assets/css/style.css?v=2">
+<script src="/assets/js/script.js?v=2" defer></script>
+<img src="/images/logo.png?v=2" ...>
+```
+
+**Bump `v` in every reference whenever you change one of those files.** It costs
+nothing when unchanged and makes the new file a new cache key, so visitors pick
+it up immediately instead of waiting out the TTL. The references live in
+`index.html`, `privacy-policy.html` and `terms-of-service.html`.
+
+Favicons are deliberately left unversioned: they rarely change, and browsers
+request them independently of the page.
