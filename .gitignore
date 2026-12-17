@@ -3,9 +3,5 @@ package-lock.json
 package.json
 theaming-kit.html
 scss/
-.github/
 .vscode/
-memory/
-scripts/
-templates/
 .DS_Store

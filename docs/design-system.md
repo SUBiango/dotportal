@@ -249,9 +249,9 @@ Every reference to a file under `/assets/` or `/images/` therefore carries a
 version query string:
 
 ```html
-<link rel="stylesheet" href="/assets/css/style.css?v=2">
-<script src="/assets/js/script.js?v=2" defer></script>
-<img src="/images/logo.png?v=2" ...>
+<link rel="stylesheet" href="/assets/css/style.css?v=3">
+<script src="/assets/js/script.js?v=3" defer></script>
+<img src="/images/logo.png?v=3" ...>
 ```
 
 **Bump `v` in every reference whenever you change one of those files.** It costs
