@@ -1,15 +1,18 @@
 # Dot Portal Website
 
-A modern, responsive one-page website for Dot Portal software development company.
+The Dot Portal landing page: a single-screen "portal" where the company's ideas
+orbit the headline as dots. Clicking one wipes it open full screen.
+
+Design system: [`docs/design-system.md`](docs/design-system.md).
 
 ## 🚀 Features
 
-- **Responsive Design**: Fully responsive across desktop, tablet, and mobile devices
-- **Modern UI**: Clean, minimalist design with smooth animations
-- **Fast Loading**: Optimized for speed with vanilla HTML, CSS, and JavaScript
-- **SEO Optimized**: Semantic HTML structure with proper meta tags
-- **Accessibility**: WCAG compliant with proper ARIA labels and keyboard navigation
-- **Cross-browser Compatible**: Works on all modern browsers
+- **One screen**: No scrolling sections. Content opens in layers over the page.
+- **Content-driven**: The ideas list in `index.html` generates the dots; add an `<li>` and a dot appears.
+- **No dependencies**: Vanilla HTML, CSS and JS. No frameworks, no build step.
+- **SEO Optimized**: Semantic HTML, full meta tags, JSON-LD for the company and each product.
+- **Accessibility**: Real buttons, `aria-modal` dialogs, focus trapping and return, Esc to close, `prefers-reduced-motion` support.
+- **Dark only**: There is no light theme and no theme toggle.
 
 ## 📁 Project Structure
 
@@ -24,31 +27,40 @@ dot-portal-website/
 ├── images/                 # Image assets
 │   ├── logo.png
 │   └── favicon/           # Favicon files
+├── privacy-policy.html    # Legal page (shares .page-wrap styles)
+├── terms-of-service.html  # Legal page (shares .page-wrap styles)
+├── docs/
+│   └── design-system.md   # Tokens, layout rules, component notes
 ├── package.json           # Project configuration
-└── README.md             # This file
+└── readme.md              # This file
 ```
 
 ## 🛠️ Tech Stack
 
 - **HTML5**: Semantic markup
-- **CSS3**: Modern styling with Grid, Flexbox, and animations
-- **Vanilla JavaScript**: Interactive functionality without frameworks
-- **Google Fonts**: Poppins font family
-- **Font Awesome**: Icon library
+- **CSS3**: Grid, Flexbox, custom properties, `clip-path`, CSS animations
+- **Vanilla JavaScript**: One IIFE, no frameworks, no build step
+- **Google Fonts**: Space Grotesk (display) + Inter (body)
+- **Icons**: Inline SVG — no icon library
 
 ## 🎨 Design System
 
-- **Primary Color**: `#e8491d` (Orange)
-- **Background**: `#ffffff` / `#f9f9f9`
-- **Font**: Poppins (Google Fonts)
-- **Style**: Modern, clean, minimal
+- **Background**: `#0b0a09` (near-black) with a halftone dot texture
+- **Paper**: `#faf7f2` (centre circle, menu sheet)
+- **Accent**: `#e8491d` (orange — CTAs, the current pip, hovers)
+- **Fonts**: Space Grotesk 500/700, Inter 400/500
+- **Style**: Dark, editorial, one screen
+
+Full reference: [`docs/design-system.md`](docs/design-system.md).
 
 ## 📱 Sections
 
-1. **Hero Section**: Company introduction with call-to-action
-2. **Products Section**: Showcase of services and products
-3. **Philosophy Section**: Company values in accordion format
-4. **Contact Section**: Contact information and social links
+1. **The portal**: Headline in the centre circle, ideas orbiting it as labelled dots.
+2. **An idea (the wipe)**: Click a dot and a charcoal circle grows from it to fill the screen. Arrow keys, pips and swipe move between ideas; Esc closes.
+3. **All ideas**: A full-screen list at `/#ideas`, also reachable from "Read all our ideas" and from the menu.
+4. **Menu**: Products and company links on a full-screen cream sheet.
+
+Company contact and registered details live in the footer.
 
 ## 🚀 Getting Started
 
@@ -91,10 +103,11 @@ Simply open `index.html` in your web browser to view the website.
 
 ### Customization
 
-1. **Colors**: Update CSS variables in `assets/css/style.css`
-2. **Content**: Modify text content in `index.html`
-3. **Images**: Replace images in the `images/` directory
-4. **Fonts**: Update Google Fonts link in `index.html`
+1. **Ideas (the dots)**: Edit the `<ol class="ideas">` inside `#ideas` in `index.html`. Each `<li>` needs an `<h3>` (two or three words, shown under the dot) and a `<p>` (the statement). The dots rebuild themselves.
+2. **Products**: Listed in two places — the menu sheet and the footer nav. Update both. Give a product a link only once it has a public URL; otherwise leave it as plain text.
+3. **Colors**: CSS custom properties at the top of `assets/css/style.css`.
+4. **Ring size**: The `--stage` custom property on `.hero` drives both the rings and the type inside the centre circle.
+5. **Fonts**: Update the Google Fonts link in `index.html`, `privacy-policy.html` and `terms-of-service.html`.
 
 ## 🌐 Browser Support
 

@@ -1,8 +1,12 @@
 # Dot Portal — Design System
 
-**Aesthetic:** Warm Editorial  
-**Stack:** Vanilla HTML / CSS / JS — no frameworks, no build tools  
-**Themes:** Light (default) + Dark — togglable, persisted via `localStorage`
+**Aesthetic:** Rings and wipe — a single-screen portal, not a scrolling page
+**Stack:** Vanilla HTML / CSS / JS — no frameworks, no build tools
+**Theme:** Dark only. There is no light theme and no theme toggle.
+
+> Replaces the previous "Warm Editorial" light/dark system. The terracotta
+> palette, the Fraunces/Syne/DM Mono type stack, the scroll-reveal animations
+> and the philosophy accordion are all gone.
 
 ---
 
@@ -11,11 +15,11 @@
 1. [Design Principles](#design-principles)
 2. [Color System](#color-system)
 3. [Typography](#typography)
-4. [Spacing Scale](#spacing-scale)
-5. [Layout](#layout)
+4. [Layout](#layout)
+5. [The Rings](#the-rings)
 6. [Motion & Animation](#motion--animation)
 7. [Components](#components)
-8. [Dark Mode](#dark-mode)
+8. [Content Model](#content-model)
 9. [Accessibility](#accessibility)
 10. [File Structure](#file-structure)
 
@@ -23,373 +27,207 @@
 
 ## Design Principles
 
-The visual language directly reflects the brand's values: honest, human, built to last.
-
 | Principle | Expression |
 |-----------|-----------|
-| **Useful first** | No decoration for decoration's sake. Every visual element earns its place. |
-| **Warm, not cold** | Parchment cream palette instead of cold dark. Feels handcrafted, not corporate. |
-| **Editorial confidence** | Large display type, generous whitespace, unhurried rhythm. |
-| **Subtle atmosphere** | Grain texture, radial glow, faint watermarks — present but never loud. |
-| **Respect motion** | Animations are purposeful and respect `prefers-reduced-motion`. |
+| **One screen** | Everything fits the viewport. Depth comes from layers that open over the page, never from scrolling past sections. |
+| **Function first** | No decoration that does not carry information. Every dot is a real idea with a real label. |
+| **Say it before they click** | A dot is never a mystery: its name sits under it, and hovering previews the idea in the centre. The same words greet them after the click. |
+| **Quiet motion** | The rings drift slowly enough to read against. They stop the moment attention lands on them. |
+| **Honest links** | A product with no public URL is shown as plain text, not a link that goes nowhere. |
 
 ---
 
 ## Color System
 
-Colors are defined as CSS custom properties on `:root` and overridden under `[data-theme="dark"]`.
-
-### Light Theme (default)
+Defined as custom properties on `:root`. There is no theme override block.
 
 ```css
---color-bg:          #faf7f2;   /* Warm parchment — main background */
---color-bg-alt:      #f3ede4;   /* Slightly deeper — section alternation */
---color-bg-card:     #ede5d8;   /* Card / elevated surface */
---color-ink:         #0f0d0a;   /* Near-black warm ink — primary text */
---color-ink-muted:   #6b5f52;   /* Warm mid-tone — secondary text, nav links */
---color-ink-faint:   #b5a899;   /* Subtle — labels, metadata, divider text */
---color-accent:      #bf4e1a;   /* Terracotta — CTAs, highlights, active states */
---color-accent-warm: #e87a3f;   /* Lighter terracotta — hover/glow states */
---color-rule:        #ddd4c7;   /* Warm divider lines, borders */
+--ink:      #0b0a09;   /* page background (near-black) */
+--paper:    #faf7f2;   /* text on dark, centre circle, menu background */
+--accent:   #e8491d;   /* brand orange */
+--wipe-bg:  #1c1916;   /* an opened idea: lifted charcoal, reads over the page */
+--muted:    #a39a8c;   /* secondary text on dark */
+--muted-2:  #d9d2c6;   /* body text on dark */
+--line:     #2e2a24;   /* hairlines and ring outlines */
+--dot-tex:  #34302a;   /* halftone texture dots */
+--ink-soft: #6a645b;   /* secondary text on cream */
 ```
 
-### Dark Theme
+### Using the accent
 
-```css
---color-bg:          #100e0b;   /* Warm near-black */
---color-bg-alt:      #181410;   /* Slightly lighter warm black */
---color-bg-card:     #211c16;   /* Card surface */
---color-ink:         #f0ebe3;   /* Warm off-white */
---color-ink-muted:   #9e8e7c;   /* Warm mid-tone */
---color-ink-faint:   #5a4f44;   /* Subtle — labels, metadata */
---color-accent:      #e8703a;   /* Brighter terracotta (more contrast on dark bg) */
---color-accent-warm: #f09060;   /* Hover/glow */
---color-rule:        #2a2320;   /* Warm divider */
-```
+`--accent` is for calls to action: the Next button, the current pip, the
+first-visit dot, hovers, the bullets in the ideas list.
 
-### Usage Rules
+| Pairing | Ratio | Verdict |
+|---|---|---|
+| `--ink` on `--accent` | 5.4:1 | ✅ Use this for buttons |
+| White on `--accent` | 3.9:1 | ❌ Never |
+| `--accent` on `--ink` | ~4.5:1 | ✅ Buttons and large labels; not small body text |
 
-- **Never** use raw hex values in components — always reference a CSS variable.
-- `--color-bg` and `--color-bg-alt` alternate between sections to create rhythm without hard borders.
-- `--color-accent` is reserved for: active states, CTAs, section labels, hover highlights, and the hero headline.
-- `--color-ink-faint` is for: DM Mono labels, monospace metadata, copyright text, footer links.
+On the cream menu sheet, "Coming soon" uses `#b83a14` rather than `--accent`,
+which would fail at that size.
+
+### Halftone texture
+
+2px dots on a 20px grid (`--dot-tex`), radially masked so it fades out towards
+the centre of the rings. Applied as `.page::before`, `pointer-events: none`.
 
 ---
 
 ## Typography
 
-Three typefaces, each with a distinct role.
-
-### Typefaces
-
-| Face | Role | Source |
-|------|------|--------|
-| **Fraunces** | Display — headlines, section titles, footer CTA, mobile nav | Google Fonts (variable) |
-| **Syne** | Body / UI — body text, nav links, philosophy titles, product descriptions | Google Fonts |
-| **DM Mono** | Monospace — labels, badges, numbers, eyebrow text, metadata | Google Fonts |
-
-### Font Import
-
-```html
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Syne:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-```
-
-### CSS Variables
+| Role | Font | Weights |
+|---|---|---|
+| Display — headlines, idea titles, product names | **Space Grotesk** | 500, 700 |
+| Body — everything else | **Inter** | 400, 500 |
 
 ```css
---font-display: 'Fraunces', Georgia, serif;
---font-body:    'Syne', system-ui, sans-serif;
---font-mono:    'DM Mono', 'Courier New', monospace;
+--font-display: "Space Grotesk", system-ui, sans-serif;
+--font-body: Inter, system-ui, sans-serif;
 ```
 
-### Fraunces Variable Axis
-
-Fraunces is a variable font with an optical size axis (`opsz`). Use `font-variation-settings` to tune it:
-
-| Context | `opsz` value | Weight |
-|---------|-------------|--------|
-| Hero headline | `72` | `800` |
-| Section titles | `32` | `700` |
-| Product names | `28` | `700` |
-| Footer email CTA | `36` | `700` |
-| Mobile nav links | `36` | `700` |
-| Hero wordmark (DP) | `144` | `900` |
-
-### Type Scale
-
-| Token | Size | Usage |
-|-------|------|-------|
-| Hero | `clamp(3.25rem, 9vw, 7.5rem)` | Hero `<h1>` |
-| Section title | `clamp(1.75rem, 4vw, 3rem)` | `<h2>` section headings |
-| Product name | `clamp(1.875rem, 3.5vw, 2.625rem)` | Product card `<h3>` |
-| Footer email | `clamp(1.5rem, 4.5vw, 3.25rem)` | Footer CTA link |
-| Body | `1rem` | Paragraphs, descriptions |
-| Nav / UI | `0.875rem` | Navigation links |
-| Label / eyebrow | `0.6875rem` | DM Mono uppercase labels |
-| Badge / status | `0.5625rem` | Coming Soon pill |
-
-### Typography Rules
-
-- **Fraunces** is for *moments* — headlines, big statements, the footer email. Not for body text.
-- **Syne** handles all readable body copy and navigation.
-- **DM Mono** is for numbers, labels, metadata. Always uppercase with `letter-spacing: 0.1em+`.
-- Letter-spacing on display type: `-0.025em` to `-0.03em` (tighter = more editorial).
-- Line-height on body: `1.65–1.8`. On display: `1.02–1.2`.
-
----
-
-## Spacing Scale
-
-Based on a `0.25rem` (4px) base unit.
+Type inside the centre circle scales with `--stage` rather than with the
+viewport, so the headline never outgrows the circle that contains it:
 
 ```css
---sp-1:  0.25rem;   /*  4px */
---sp-2:  0.5rem;    /*  8px */
---sp-3:  0.75rem;   /* 12px */
---sp-4:  1rem;      /* 16px */
---sp-5:  1.25rem;   /* 20px */
---sp-6:  1.5rem;    /* 24px */
---sp-8:  2rem;      /* 32px */
---sp-10: 2.5rem;    /* 40px */
---sp-12: 3rem;      /* 48px */
---sp-16: 4rem;      /* 64px */
---sp-20: 5rem;      /* 80px */
---sp-24: 6rem;      /* 96px */
---sp-32: 8rem;      /* 128px */
+.core .intro h1 { font-size: clamp(18px, calc(var(--stage) * .043), 30px); }
+.core .intro p  { font-size: clamp(12px, calc(var(--stage) * .0214), 15px); }
 ```
-
-Section vertical padding uses `clamp(60px, 8vw, 100px)` for fluid rhythm across viewports.
 
 ---
 
 ## Layout
 
-### Containers
+- Content max width **1200px**, 24px side padding (`.wrap`).
+- Full-screen layers cap their inner column at **1000px**.
+- `.page` is a flex column: header, hero (`flex: 1`), footer.
+- `.hero` clips its own overflow so the rotating rings can never create a
+  scrollbar — while `.page` stays free to grow and scroll on short screens.
+
+### `--stage`
+
+One custom property drives the ring size and the type inside it:
 
 ```css
---container-max:    1160px;   /* Main content container */
---container-narrow: 860px;    /* Legal pages, prose content */
+--stage: clamp(420px, min(80vw, 700px, 100svh - 340px), 700px);
 ```
 
-Usage: `.container` class centers content with `padding: 0 var(--sp-8)`.
+| Term | Why |
+|---|---|
+| `80vw` | leaves room for the dot labels, which sit outside the outer ring |
+| `700px` | the design's intended maximum |
+| `100svh - 340px` | reserves header + footer + button + padding so the rings always fit on screen |
+| `420px` floor | stops the rings shrinking into uselessness; the page scrolls instead |
 
-### Page Sections
+**≤600px (phones):** `--stage` becomes `min(80vw, 420px)`, the headline moves
+above the rings, the centre circle shrinks to a plain dot (`inset: 38%`), labels
+drop to 12px, there is no centre preview, and the wipe title is 40px.
 
-| Section | Background | Top border |
-|---------|-----------|------------|
-| Hero | `--color-bg` + radial glow + grain | — |
-| Products | `--color-bg-alt` | `1px solid --color-rule` |
-| Philosophy | `--color-bg` | `1px solid --color-rule` |
-| Footer | `--color-bg-alt` | `1px solid --color-rule` |
+Test at 360, 390, 430, 768, 1280 and 1440px wide.
 
-Sections alternate between `--color-bg` and `--color-bg-alt` to create visual rhythm.
+---
 
-### Grid — Products
+## The Rings
 
-Two-column grid at full width, collapses to single column at `1024px`:
+| | Outer | Inner |
+|---|---|---|
+| Radius (% of stage) | 47% | 37% |
+| Rotation | clockwise, 140s | counter-clockwise, 100s |
 
-```css
-.product-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--sp-6);
-    align-items: start;
-}
-```
+Ideas alternate outer, inner, outer… so either ring grows as ideas are added,
+and no two dots or labels collide. Dots are counter-rotated by an equal and
+opposite animation on `.slot__upright`, so they stay upright.
 
-### Breakpoints
+Both rings pause on `:hover` and `:focus-within` of `.stage`.
 
-| Breakpoint | Change |
-|-----------|--------|
-| `≤ 1024px` | Product grid → single column |
-| `≤ 768px` | Desktop nav hidden → hamburger menu; footer grid collapses |
-| `≤ 480px` | Reduce horizontal padding; hero pills hidden; wordmark scaled down |
+The rotating `.ring` layers are `pointer-events: none` — they sweep past the
+stage's corners, and would otherwise swallow clicks meant for the page.
 
 ---
 
 ## Motion & Animation
 
-### Timing Tokens
+| Element | Motion |
+|---|---|
+| Rings | `spin` linear infinite, 140s / 100s |
+| First-visit dot | `ripple` — four pulses, starting 1s after load |
+| Wipe | `clip-path: circle()` growing from the clicked dot, 0.75s `cubic-bezier(.7,0,.2,1)` |
+| Sheets | opacity + 12px translate, 0.3s |
 
-```css
---ease-out:   cubic-bezier(0.16, 1, 0.3, 1);   /* Snappy deceleration — reveals */
---ease-inout: cubic-bezier(0.4, 0, 0.2, 1);    /* Smooth — theme transitions, header */
---dur-fast:   140ms;   /* Hover color changes */
---dur-base:   270ms;   /* Accordion, nav transitions */
---dur-slow:   500ms;   /* Theme switch, section backgrounds */
-```
-
-### Page Load Sequence
-
-Elements stagger in with `fadeUp` (opacity 0 → 1, translateY 32px → 0):
-
-| Element | Delay |
-|---------|-------|
-| Hero eyebrow | 100ms |
-| Hero line 1 ("We build") | 200ms |
-| Hero line 2 ("software.") | 350ms |
-| Hero subtitle | 550ms |
-| Scroll indicator | 1100ms |
-| Hero product pills | 1300ms |
-
-### Scroll Reveal
-
-Sections and cards carry a `.reveal` class. An `IntersectionObserver` adds `.is-visible` when they enter the viewport, triggering:
-
-```css
-opacity: 0 → 1
-transform: translateY(28px) → translateY(0)
-duration: 700ms, var(--ease-out)
-```
-
-### Keyframe Animations
-
-| Name | Description | Used on |
-|------|-------------|---------|
-| `fadeUp` | Opacity + vertical drift | Hero text, eyebrow |
-| `fadeIn` | Opacity only | Scroll indicator, hero pills |
-| `scrollLine` | Accent line sweeps right | Hero scroll indicator |
-| `grain` | Translates noise texture in steps | Hero background overlay |
-
-### Interaction Patterns
-
-| Element | Hover behaviour |
-|---------|----------------|
-| Product card | Left-border slides in (scaleY 0→1), border turns accent, name turns accent |
-| Footer email | Underline draws in from left, arrow translates right |
-| Social links | `translateY(-2px)`, accent color |
-| Philosophy items | Title + number turn ink-color; watermark number increases opacity |
-| Nav CTA | Background fills with `--color-ink`, text inverts |
-| Theme toggle | Background tint on hover |
+`prefers-reduced-motion: reduce` stops the rings and the ripple and makes the
+wipe and sheets appear instantly. The page stays fully usable that way.
 
 ---
 
 ## Components
 
-### Header / Navigation
+| Component | Notes |
+|---|---|
+| `.dot` | 44px tap target, 26px visual. Real `<button>` with the idea title as `aria-label`. |
+| `.tip` | The idea's short name, always visible under its dot. `aria-hidden` — the button's label already carries it. |
+| `.peek` | Centre-circle preview on hover/focus (wide screens only): name, first sentence, and "Click the dot to read more". |
+| `.pill` | 48px min height, 24px radius. `--primary` is orange with ink text. |
+| `.wipe` | One idea full screen: pips, title, statement, Previous / Next / Back. |
+| `.sheet--ideas` | All ideas as a dark full-screen grid. |
+| `.sheet--menu` | Products and company links on cream. |
+| `.product--soon` | A product with no public URL: muted name, grey dot, "Coming soon". Rendered as a `<div>`, never an `<a>`. |
 
-- Fixed, full-width. Transparent until scrolled > 80px.
-- Scrolled state: `backdrop-filter: blur(20px)` + warm background at 94% opacity + bottom rule.
-- Contains: logo (left), nav links + theme toggle + hamburger (right, grouped in `.nav-right`).
-- Mobile: nav links hidden, hamburger shown. Mobile menu is a full-screen overlay with Fraunces navigation links + theme toggle.
+### The logo
 
-### Theme Toggle
+Rendered monochrome, both ways, from the one colour asset:
 
-- Moon/sun icon button (`#themeToggle`), positioned in `.nav-right`.
-- Mirrored in mobile menu (`#mobileThemeToggle`) with a text label ("Dark mode" / "Light mode").
-- Logic in `initTheme()`: reads `localStorage('dp-theme')`, falls back to `prefers-color-scheme`.
-- Sets/removes `data-theme="dark"` on `<html>`.
+```css
+.logo img             { filter: brightness(0) invert(1); }  /* cream on dark */
+.sheet--menu .logo img { filter: brightness(0); }           /* ink on cream */
+```
 
-### Hero
-
-- Full viewport (`100svh`), flex column, content centered vertically.
-- Background: `radial-gradient` warm glow (top-center) + animated grain texture (`::before` pseudo-element using inline SVG).
-- Contains: eyebrow label, `<h1>` with two `.hero-line` spans, subtitle paragraph.
-- Decorative elements: `.hero-wordmark` (faint "DP" background text), `.hero-products` (floating pill badges, bottom-right).
-- Scroll indicator bottom-left: DM Mono "SCROLL" label + animated accent line.
-
-### Product Cards
-
-- `.product-card` is an `<a>` tag (the whole card is a link).
-- `::before` pseudo-element creates the left-border reveal on hover (`scaleY` transform).
-- Structure inside: monospace number → icon wrap → product name + status badge → description.
-
-### Philosophy Accordion
-
-- `.philosophy-item` elements use `data-number="01"` attribute for the CSS `::before` watermark.
-- Expand/collapse via `.active` class toggling `max-height` on `.philosophy-content`.
-- One item open at a time (others close when a new one opens).
-- Keyboard accessible: `tabindex="0"`, Enter/Space to toggle, Escape to close.
-- Chevron icon rotates 180° when active.
-
-### Footer
-
-- Two-row layout: `.footer-main` (grid: CTA left, social right) + `.footer-bottom` (copyright + links).
-- Footer email uses Fraunces display type, underline-draw on hover.
-- `.footer-main` collapses to single column at `≤ 768px`.
+To use a true monochrome asset instead, change the `src` and delete the filter.
 
 ---
 
-## Dark Mode
+## Content Model
 
-Theme switching is driven entirely by the `[data-theme="dark"]` attribute on `<html>`. All colors are CSS variables, so the switch is instantaneous and smooth via `transition` on `body`.
-
-**Initialization order:**
-1. `localStorage.getItem('dp-theme')` — use saved preference if exists
-2. `window.matchMedia('(prefers-color-scheme: dark)').matches` — respect OS preference on first visit
-3. Default to light theme
-
-**Persistence:** `localStorage` key `dp-theme` stores `"light"` or `"dark"`.
-
-**Toggling:** `applyTheme()` sets or removes `data-theme="dark"` on `document.documentElement`.
+- **Ideas (the dots).** The `<ol class="ideas">` inside `#ideas` in `index.html`
+  is the single source of truth. Each `<li>` is an `<h3>` (the short name, two or
+  three words — shown under the dot and used as the heading when the idea opens)
+  and a `<p>` (the statement). Add or remove an `<li>` and the dots update.
+  Keep the list in the served HTML so it is indexed and read by screen readers.
+- **Products.** Listed twice: in the menu sheet and in the footer nav. Add new
+  products to both, and give them a link only when they have a public URL.
+- **Headline.** One `<h1>` in `.intro`. Above 600px `script.js` moves it into the
+  centre circle; on phones it stays above the rings.
+- **Company details.** The registered name, address, registration number, phone
+  and email live in the footer of `index.html`. They are there for Meta business
+  verification — keep them crawlable at that URL.
 
 ---
 
 ## Accessibility
 
-| Feature | Implementation |
-|---------|---------------|
-| Keyboard nav | All interactive elements reachable via Tab |
-| Focus style | `outline: 2px solid var(--color-accent); outline-offset: 3px` |
-| ARIA labels | All icon-only buttons have `aria-label` |
-| Accordion | `tabindex="0"`, Enter/Space/Escape support |
-| Mobile menu | `role="dialog"`, `aria-modal="true"`, `aria-expanded` on trigger |
-| Motion | `prefers-reduced-motion`: all animations disabled, scroll-reveal skipped |
-| Semantics | `<header>`, `<nav>`, `<section>`, `<article>`, `<footer>`, `<h1>`–`<h3>` in correct hierarchy |
-| Decorative text | Hero wordmark has `aria-hidden="true"` |
-| Selection | Custom `::selection` uses accent color at low opacity, maintains readable contrast |
+- Every dot is a real `<button>` with the idea title as its `aria-label`.
+- All three full-screen layers are `role="dialog"` with `aria-modal`, lock page
+  scroll, move focus to their close button, trap Tab, close on Esc, and return
+  focus to whatever opened them.
+- `open()` passes the triggering element explicitly, because a mouse click can
+  leave `document.activeElement` on `<body>` and strand focus on close.
+- `.is-open` is set synchronously after a forced reflow — never inside
+  `requestAnimationFrame` — because Esc and the arrow keys test for it.
+- Focus ring: 3px, paper on dark, ink on orange and cream.
+- Text contrast is AA everywhere, including grey captions.
 
 ---
 
 ## File Structure
 
 ```
-dot_portal_firm_website/
-├── index.html                  # Main single-page site
-├── privacy-policy.html         # Legal page
-├── terms-of-service.html       # Legal page
-├── assets/
-│   ├── css/
-│   │   └── style.css           # All styles — design tokens, components, responsive
-│   └── js/
-│       └── script.js           # Theme toggle, scroll reveal, accordion, mobile nav
-├── images/
-│   ├── logo.png
-│   └── favicon/                # Full favicon set (PWA-ready)
-└── docs/
-    └── design-system.md        # This file
+index.html               # Landing page + the ideas list (source of truth for the dots)
+privacy-policy.html      # Uses .page-wrap styles
+terms-of-service.html    # Uses .page-wrap styles
+assets/
+  css/style.css          # Tokens first, then layout and components
+  js/script.js           # Rings, layers, focus handling. Exits early on pages with no .stage.
+images/
+  logo.png               # Colour asset, rendered monochrome via CSS filter
+  og-image.png
+  favicon/
 ```
-
-### CSS Architecture
-
-`style.css` is organized in sections, in order:
-
-1. Design tokens (`:root` variables)
-2. Dark theme overrides (`[data-theme="dark"]`)
-3. Reset
-4. Layout utilities (`.container`)
-5. Header & navigation
-6. Hero section
-7. Scroll reveal utility
-8. Section common styles (`.section-label`, `.section-title`)
-9. Products section
-10. Philosophy section
-11. Footer section
-12. Mobile menu
-13. Responsive breakpoints
-14. Legal page styles (`.page-wrap`)
-15. Focus, selection, reduced-motion
-16. Enhancement additions (hero wordmark, pills, polish)
-
-### JavaScript Architecture
-
-`script.js` is organized as a single `init()` function calling six sub-functions:
-
-| Function | Responsibility |
-|----------|---------------|
-| `initTheme()` | Theme toggle, localStorage persistence, OS preference |
-| `initHeader()` | Scroll-triggered header state |
-| `initMobileNav()` | Hamburger menu, overlay, close on link/Escape |
-| `initPhilosophy()` | Accordion expand/collapse, keyboard support |
-| `initSmoothScroll()` | Anchor link smooth scrolling with header offset |
-| `initScrollReveal()` | IntersectionObserver for `.reveal` elements |
