@@ -84,8 +84,15 @@ body.locked { overflow: hidden; }
    coordinates, so that is the origin. */
 .slot__upright { position: absolute; left: -80px; top: -22px; width: 160px; display: flex; flex-direction: column; align-items: center; gap: 10px; transform-origin: 80px 22px; animation: spin var(--ring-outer-speed) linear infinite reverse; }
 .ring--inner .slot__upright { animation-duration: var(--ring-inner-speed); animation-direction: normal; }
-.stage:hover .ring, .stage:hover .slot__upright,
-.stage:focus-within .ring, .stage:focus-within .slot__upright { animation-play-state: paused; }
+/* Hold both rings still while the visitor is actually aiming at a dot: hovering one,
+   or tabbing to it. Scoped to the dot, not to .stage, because .stage is the whole
+   420-700px square - parking the pointer anywhere inside it would freeze the rings
+   with nothing on screen to explain why, and closing an idea leaves the pointer
+   exactly there, since "Back to the portal" sits over the stage. :focus-visible
+   rather than :focus-within for the same reason: close() hands focus back to the
+   dot you came from, which a mouse user never sees. */
+.stage:has(.dot:hover, :focus-visible) .ring,
+.stage:has(.dot:hover, :focus-visible) .slot__upright { animation-play-state: paused; }
 .dot { pointer-events: auto; width: 44px; height: 44px; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; display: grid; place-items: center; }
 .dot span { width: 26px; height: 26px; border-radius: 50%; background: var(--paper); transition: background .2s, transform .2s; }
 .dot:hover span, .dot:focus-visible span { background: var(--accent); transform: scale(1.15); }
