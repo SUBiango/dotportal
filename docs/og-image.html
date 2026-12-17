@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>og-image source (1200x630)</title>
+<!-- Source for /images/og-image.png. Serve the repo, open this at 1200x630 and
+     screenshot it. Regenerate whenever the headline or the brand colours change. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#0b0a09;--paper:#faf7f2;--accent:#e8491d;--line:#2e2a24;--dot-tex:#34302a}
+  *{box-sizing:border-box;margin:0}
+  html,body{width:1200px;height:630px;overflow:hidden}
+  body{background:var(--ink);-webkit-font-smoothing:antialiased}
+  .card{position:relative;width:1200px;height:630px;overflow:hidden}
+  .tex{position:absolute;inset:0;
+    background-image:radial-gradient(circle,var(--dot-tex) 2px,transparent 2.5px);background-size:20px 20px;
+    -webkit-mask-image:radial-gradient(circle at 83% 50%,transparent 20%,#000 70%)}
+  .rings{position:absolute;right:-100px;top:50%;transform:translateY(-50%);width:600px;height:600px}
+  .rings .line{fill:none;stroke:var(--line);stroke-width:1.5}
+  .rings .dot{fill:var(--paper)}
+  .rings .dot.on{fill:var(--accent)}
+  .rings .core{fill:var(--paper)}
+  .copy{position:absolute;left:76px;top:0;height:100%;width:640px;
+    display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:28px}
+  .logo{height:38px;width:auto;flex:none;filter:brightness(0) invert(1)}
+  h1{font:700 58px/1.07 "Space Grotesk",sans-serif;color:var(--paper);letter-spacing:-.015em;max-width:580px}
+  p{font:400 21px/1.45 Inter,sans-serif;color:#b8afa2}
+</style></head>
+<body><div class="card">
+  <div class="tex"></div>
+  <svg class="rings" viewBox="0 0 600 600"><circle class="line" cx="300.0" cy="300.0" r="281"/><circle class="line" cx="300.0" cy="300.0" r="221"/><circle class="core" cx="300.0" cy="300.0" r="92"/><circle class="dot on" cx="300.0" cy="19.0" r="14"/><circle class="dot" cx="472.8" cy="162.2" r="14"/><circle class="dot" cx="574.0" cy="362.5" r="14"/><circle class="dot" cx="395.9" cy="499.1" r="14"/><circle class="dot" cx="178.1" cy="553.2" r="14"/><circle class="dot" cx="84.5" cy="349.2" r="14"/><circle class="dot" cx="80.3" cy="124.8" r="14"/></svg>
+  <div class="copy">
+    <img class="logo" src="/images/logo.png" alt="">
+    <h1>We make software for ordinary people.</h1>
+    <p>Useful things. Thoughtfully made from Freetown.</p>
+  </div>
+</div></body></html>

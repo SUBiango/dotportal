@@ -1,0 +1,7 @@
+/* Loaded only from <noscript> in index.html, so it applies when scripting is off.
+   Kept as a separate file, not an inline <style>, so the CSP needs no 'unsafe-inline'.
+   The rings and the ideas list are built by script.js; with no JS the stage would
+   render as empty circles, so hide it and let the notice and footer carry the page. */
+.stage { display: none; }
+.read-all { display: none; }
+.hero { justify-content: flex-start; padding-top: 8vh; }

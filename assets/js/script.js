@@ -1,219 +1,228 @@
 /**
- * DOT PORTAL — Warm Editorial
- * Theme toggle, scroll reveal, accordion, mobile nav
+ * Dot Portal — "Rings and wipe"
+ * No dependencies, no build step.
+ *
+ * The #ideas list in index.html is the single source of truth for the dots:
+ * add an <li> with an <h3> (short name, shown under the dot) and a <p>
+ * (the statement), and a new dot appears, evenly spaced, on the next ring.
+ *
+ * This file is also loaded by the legal pages, which have no rings — it stops
+ * after the footer year when there is no .stage on the page.
  */
+(() => {
+  'use strict';
 
-document.addEventListener('DOMContentLoaded', init);
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
-function init() {
-    initTheme();
-    initHeader();
-    initMobileNav();
-    initPhilosophy();
-    initSmoothScroll();
-    initScrollReveal();
-    initFooterYear();
-}
+  // --- Runs on every page --------------------------------------------------
+  // Only the year is scripted; the rest of the copyright line lives in the HTML.
+  const year = $('.foot__year');
+  if (year) year.textContent = new Date().getFullYear();
 
-function initFooterYear() {
-    const footerYear = document.querySelector('.footer-year');
-    if (!footerYear) return;
+  const stage = $('.stage');
+  if (!stage) return; // legal pages have nothing below this line
 
-    footerYear.textContent = new Date().getFullYear();
-}
+  // --- Landing page --------------------------------------------------------
+  const RINGS = [{ radius: 47, cls: 'ring' }, { radius: 37, cls: 'ring ring--inner' }]; // % of stage, outer then inner
+  const SEEN_KEY = 'dp-seen-dot';
 
-// === THEME TOGGLE ===
-function initTheme() {
-    const html   = document.documentElement;
-    const toggle = document.getElementById('themeToggle');
+  const page = $('.page'), core = $('.core'), intro = $('.intro'), hero = $('.hero');
+  const wipe = $('.wipe'), ideasSheet = $('#ideas'), menu = $('#menu'), menuBtn = $('.menu-btn[aria-controls]');
 
-    const saved       = localStorage.getItem('dp-theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const initial     = saved || (prefersDark ? 'dark' : 'light');
+  // Each idea is a short name (h3: shown on the ring, and the heading when opened)
+  // and a statement (p).
+  const ideas = $$('#ideas .ideas li').map((li) => ({
+    name: $('h3', li).textContent.trim(),
+    text: $('p', li).textContent.trim()
+  }));
 
-    applyTheme(html, initial);
-    updateToggleIcon(toggle, initial);
+  // One h1: inside the core on wide screens, above the rings on phones.
+  const wide = matchMedia('(min-width: 601px)');
+  const placeIntro = () => (wide.matches ? core.appendChild(intro) : hero.insertBefore(intro, stage));
+  placeIntro();
+  wide.addEventListener('change', placeIntro);
+  core.removeAttribute('aria-hidden'); // the h1 moves in here; .peek inside stays aria-hidden
 
-    toggle?.addEventListener('click', () => {
-        const isDark   = html.getAttribute('data-theme') === 'dark';
-        const newTheme = isDark ? 'light' : 'dark';
-        applyTheme(html, newTheme);
-        updateToggleIcon(toggle, newTheme);
-        localStorage.setItem('dp-theme', newTheme);
-        const mobileToggle = document.getElementById('mobileThemeToggle');
-        if (mobileToggle) {
-            updateToggleIcon(mobileToggle, newTheme);
-            const span = mobileToggle.querySelector('span');
-            if (span) span.textContent = newTheme === 'dark' ? 'Light mode' : 'Dark mode';
-        }
+  // Build the rings. Ideas alternate outer, inner, outer... so either ring can grow.
+  let seen = false;
+  try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch (e) { /* private mode */ }
+
+  RINGS.forEach((r, ri) => {
+    const mine = ideas.map((d, i) => ({ d, i })).filter((o) => o.i % RINGS.length === ri);
+    const ring = document.createElement('div');
+    ring.className = r.cls;
+    mine.forEach((o) => {
+      const a = (o.i / ideas.length) * Math.PI * 2 - Math.PI / 2; // evenly spaced overall, alternating rings
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+      slot.style.left = 50 + r.radius * Math.cos(a) + '%';
+      slot.style.top = 50 + r.radius * Math.sin(a) + '%';
+      slot.innerHTML = '<div class="slot__upright"><button type="button" class="dot"><span></span></button><span class="tip" aria-hidden="true"></span></div>';
+
+      const btn = $('.dot', slot);
+      btn.setAttribute('aria-label', o.d.name);
+      btn.dataset.index = o.i;
+      if (o.i === 0 && !seen) btn.classList.add('is-hint');
+      $('.tip', slot).textContent = o.d.name;
+      btn.addEventListener('click', () => openIdea(o.i, btn));
+
+      // Centre preview on wide screens: show what the dot holds before it is clicked.
+      const peek = () => {
+        if (!wide.matches) return;
+        $('.peek__title', core).textContent = o.d.name;
+        $('.peek__text', core).textContent = o.d.text.split(/(?<=\.)\s/)[0];
+        core.classList.add('is-peeking');
+      };
+      const unpeek = () => core.classList.remove('is-peeking');
+      btn.addEventListener('mouseenter', peek);
+      btn.addEventListener('focus', peek);
+      btn.addEventListener('mouseleave', unpeek);
+      btn.addEventListener('blur', unpeek);
+
+      ring.appendChild(slot);
     });
-}
+    stage.appendChild(ring);
+  });
 
-function applyTheme(html, theme) {
-    if (theme === 'dark') {
-        html.setAttribute('data-theme', 'dark');
-    } else {
-        html.setAttribute('data-theme', 'light');
+  // --- Layers (wipe, ideas sheet, menu): focus handling and Esc ------------
+  let lastFocus = null, current = 0;
+
+  // A layer closes on a timer so its transition can play out. Keep the timer so
+  // reopening the same layer in that window cannot be hidden by the late tick.
+  const hideTimers = new Map();
+
+  // trigger: the control that opened the layer. Passed explicitly because a
+  // mouse click can leave document.activeElement on <body>, which would strand
+  // keyboard focus when the layer closes again.
+  const open = (el, trigger) => {
+    clearTimeout(hideTimers.get(el));
+    hideTimers.delete(el);
+    const active = document.activeElement;
+    lastFocus = trigger || (active && active !== document.body ? active : null);
+    el.hidden = false;
+    document.body.classList.add('locked');
+    // The layers are siblings of .page, so this takes the whole background out of
+    // the tab order and the accessibility tree while a dialog is open. aria-modal
+    // alone leaves older screen readers free to browse behind the dialog.
+    page.inert = true;
+    // Flush the closed state (opacity 0 / clip-path circle(0)) so the browser has
+    // something to animate from, then open synchronously: Esc, the arrow keys and
+    // the close buttons all test for .is-open, so it must never lag behind.
+    void el.offsetWidth;
+    el.classList.add('is-open');
+    ($('[data-close]', el) || el).focus({ preventScroll: true });
+  };
+
+  const close = (el) => {
+    el.classList.remove('is-open');
+    const done = () => { el.hidden = true; hideTimers.delete(el); };
+    clearTimeout(hideTimers.get(el));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) done();
+    else hideTimers.set(el, setTimeout(done, el === wipe ? 650 : 300));
+    if (![wipe, ideasSheet, menu].some((x) => x !== el && x.classList.contains('is-open'))) {
+      document.body.classList.remove('locked');
+      page.inert = false; // must come before the focus restore below: lastFocus is inside .page
     }
-}
+    if (el === menu) menuBtn.setAttribute('aria-expanded', 'false');
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+    else if (el.contains(document.activeElement)) document.activeElement.blur();
+  };
 
-// The moon/sun SVGs are toggled purely via CSS ([data-theme] selectors);
-// here we only keep the accessible label in sync.
-function updateToggleIcon(btn, theme) {
-    if (!btn) return;
-    btn.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
-}
+  const openLayer = () => [menu, wipe, ideasSheet].find((x) => x.classList.contains('is-open'));
 
-// === HEADER SCROLL EFFECT ===
-function initHeader() {
-    const header = document.getElementById('header');
-    if (!header) return;
-    const handle = () => header.classList.toggle('scrolled', window.scrollY > 80);
-    window.addEventListener('scroll', handle, { passive: true });
-    handle();
-}
+  // --- Wipe: one idea, full screen ----------------------------------------
+  const pips = $('.wipe__pips', wipe);
+  ideas.forEach((d, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = '<span></span>';
+    b.setAttribute('aria-label', d.name);
+    b.addEventListener('click', () => show(i));
+    pips.appendChild(b);
+  });
 
-// === MOBILE NAVIGATION ===
-function initMobileNav() {
-    const toggle = document.getElementById('navToggle');
-    if (!toggle) return;
-    let isOpen = false;
+  const show = (i) => {
+    current = (i + ideas.length) % ideas.length;
+    $('.wipe__title', wipe).textContent = ideas[current].name;
+    $('.wipe__body', wipe).textContent = ideas[current].text;
+    $$('button', pips).forEach((b, j) => b.setAttribute('aria-current', j === current ? 'true' : 'false'));
+  };
 
-    const currentTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-    const themeLabel   = currentTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
-    const themeTxt     = currentTheme === 'dark' ? 'Light mode' : 'Dark mode';
+  function openIdea(i, fromEl) {
+    const r = fromEl.getBoundingClientRect();
+    wipe.style.setProperty('--ox', r.left + r.width / 2 + 'px');
+    wipe.style.setProperty('--oy', r.top + r.height / 2 + 'px');
+    show(i);
+    markSeen();
+    open(wipe, fromEl);
+  }
 
-    const moonSvg = '<svg class="icon icon-moon" viewBox="0 0 384 512" aria-hidden="true"><path d="M223.5 32C100 32 0 132.3 0 256S100 480 223.5 480c60.6 0 115.5-24.2 155.8-63.4c5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6c-96.9 0-175.5-78.8-175.5-176c0-65.8 36-123.1 89.3-153.3c6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z"/></svg>';
-    const sunSvg  = '<svg class="icon icon-sun" viewBox="0 0 512 512" aria-hidden="true"><path d="M361.5 1.2c5 2.1 8.6 6.6 9.6 11.9L391 121l108 19.9c5.3 1 9.8 4.6 11.9 9.6s1.5 10.7-1.6 15.2L446.9 256l62.3 90.3c3.1 4.5 3.7 10.2 1.6 15.2s-6.6 8.6-11.9 9.6L391 391 371.1 499c-1 5.3-4.6 9.8-9.6 11.9s-10.7 1.5-15.2-1.6L256 446.9l-90.3 62.3c-4.5 3.1-10.2 3.7-15.2 1.6s-8.6-6.6-9.6-11.9L121 391 13 371.1c-5.3-1-9.8-4.6-11.9-9.6s-1.5-10.7 1.6-15.2L65.1 256 2.8 165.7c-3.1-4.5-3.7-10.2-1.6-15.2s6.6-8.6 11.9-9.6L121 121 140.9 13c1-5.3 4.6-9.8 9.6-11.9s10.7-1.5 15.2 1.6L256 65.1 346.3 2.8c4.5-3.1 10.2-3.7 15.2-1.6zM256 336a80 80 0 1 0 0-160 80 80 0 1 0 0 160z"/></svg>';
+  $('[data-prev]', wipe).addEventListener('click', () => show(current - 1));
+  $('[data-next]', wipe).addEventListener('click', () => show(current + 1));
 
-    const mobileMenu = document.createElement('div');
-    mobileMenu.className = 'mobile-menu';
-    mobileMenu.setAttribute('role', 'dialog');
-    mobileMenu.setAttribute('aria-modal', 'true');
-    mobileMenu.innerHTML = `
-        <a href="#products"   class="nav-link">Products</a>
-        <a href="#philosophy" class="nav-link">Philosophy</a>
-        <a href="#contact"    class="nav-link">Get in touch</a>
-        <div class="mobile-menu-footer">
-            <button class="mobile-theme-toggle" id="mobileThemeToggle" aria-label="${themeLabel}">
-                ${moonSvg}${sunSvg}
-                <span>${themeTxt}</span>
-            </button>
-        </div>
-    `;
-    document.body.appendChild(mobileMenu);
+  // Swipe left/right inside the wipe on touch screens
+  let x0 = null;
+  wipe.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  wipe.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    x0 = null;
+    if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
+  });
 
-    mobileMenu.querySelector('#mobileThemeToggle')?.addEventListener('click', () => {
-        document.getElementById('themeToggle')?.click();
-    });
+  function markSeen() {
+    $$('.dot.is-hint').forEach((b) => b.classList.remove('is-hint'));
+    try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) { /* private mode */ }
+  }
 
-    toggle.addEventListener('click', () => {
-        isOpen = !isOpen;
-        toggle.classList.toggle('active', isOpen);
-        mobileMenu.classList.toggle('active', isOpen);
-        document.body.style.overflow = isOpen ? 'hidden' : '';
-        toggle.setAttribute('aria-expanded', String(isOpen));
-    });
+  // --- Ideas sheet: also reachable at /#ideas ------------------------------
+  const openIdeas = (trigger) => {
+    markSeen();
+    if (!ideasSheet.classList.contains('is-open')) open(ideasSheet, trigger);
+  };
 
-    mobileMenu.querySelectorAll('a.nav-link').forEach(link => {
-        link.addEventListener('click', closeMenu);
-    });
+  $$('a[href="#ideas"]').forEach((a) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    // "What we believe" lives in the menu: close it, but hand focus back to the
+    // menu button rather than to a link that is about to be hidden.
+    const inMenu = menu.contains(a);
+    if (menu.classList.contains('is-open')) close(menu);
+    history.replaceState(null, '', '#ideas');
+    openIdeas(inMenu ? menuBtn : a);
+  }));
+  if (location.hash === '#ideas') openIdeas();
 
-    document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && isOpen) closeMenu();
-    });
+  // --- Menu ----------------------------------------------------------------
+  menuBtn.addEventListener('click', () => {
+    menuBtn.setAttribute('aria-expanded', 'true');
+    open(menu, menuBtn);
+  });
 
-    function closeMenu() {
-        isOpen = false;
-        toggle.classList.remove('active');
-        mobileMenu.classList.remove('active');
-        document.body.style.overflow = '';
-        toggle.setAttribute('aria-expanded', 'false');
+  // --- Close buttons and keyboard -----------------------------------------
+  $$('[data-close]').forEach((b) => b.tagName === 'BUTTON' && b.addEventListener('click', () => {
+    const layer = b.closest('.wipe, .sheet');
+    if (layer === ideasSheet) history.replaceState(null, '', location.pathname + location.search);
+    close(layer);
+  }));
+
+  document.addEventListener('keydown', (e) => {
+    const layer = openLayer();
+    if (!layer) return;
+
+    if (e.key === 'Escape') {
+      if (layer === ideasSheet) history.replaceState(null, '', location.pathname + location.search);
+      close(layer);
     }
-}
+    if (layer === wipe && e.key === 'ArrowRight') show(current + 1);
+    if (layer === wipe && e.key === 'ArrowLeft') show(current - 1);
 
-// === PHILOSOPHY ACCORDION ===
-function initPhilosophy() {
-    const items = document.querySelectorAll('.philosophy-item');
-    if (!items.length) return;
-
-    function setItemExpanded(item, expanded) {
-        const content = item.querySelector('.philosophy-content');
-        if (!content) return;
-
-        if (expanded) {
-            item.classList.add('active');
-            item.setAttribute('aria-expanded', 'true');
-            content.style.maxHeight = `${content.scrollHeight}px`;
-        } else {
-            item.classList.remove('active');
-            item.setAttribute('aria-expanded', 'false');
-            content.style.maxHeight = '0px';
-        }
+    if (e.key === 'Tab') { // keep focus inside the open layer
+      const f = $$('a[href], button:not([disabled])', layer);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
-
-    // Sync inline max-heights with any pre-existing active state.
-    items.forEach(item => {
-        setItemExpanded(item, item.classList.contains('active'));
-    });
-
-    items.forEach(item => {
-        item.addEventListener('click', () => {
-            const isActive = item.classList.contains('active');
-            items.forEach(i => setItemExpanded(i, false));
-            if (!isActive) setItemExpanded(item, true);
-        });
-
-        item.addEventListener('keydown', e => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                item.click();
-            }
-        });
-    });
-
-    window.addEventListener('resize', () => {
-        items.forEach(item => {
-            if (item.classList.contains('active')) {
-                setItemExpanded(item, true);
-            }
-        });
-    });
-}
-
-// === SMOOTH SCROLL ===
-function initSmoothScroll() {
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function(e) {
-            const href = this.getAttribute('href');
-            if (href === '#') return;
-            const target = document.querySelector(href);
-            if (!target) return;
-            e.preventDefault();
-            const header = document.getElementById('header');
-            const headerH = header ? header.offsetHeight : 0;
-            const top = target.getBoundingClientRect().top + window.scrollY - headerH;
-            window.scrollTo({ top, behavior: 'smooth' });
-        });
-    });
-}
-
-// === SCROLL REVEAL (IntersectionObserver) ===
-function initScrollReveal() {
-    const elements = document.querySelectorAll('.reveal');
-    if (!elements.length) return;
-
-    const observer = new IntersectionObserver(
-        entries => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('is-visible');
-                    observer.unobserve(entry.target);
-                }
-            });
-        },
-        { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
-    );
-
-    elements.forEach(el => observer.observe(el));
-}
+  });
+})();
